@@ -371,11 +371,11 @@ export function PracticePage({ onCorrect, onWrong, onGoToWords, lang = 'zh', onG
   }
 
   return (
-    <div className={`max-w-2xl mx-auto space-y-4 rounded-2xl p-3 sm:p-4 ${THEME_BG[theme]}`}>
+    <div className={`max-w-2xl mx-auto space-y-2.5 sm:space-y-3 rounded-2xl p-2.5 sm:p-4 ${THEME_BG[theme]}`}>
 
       {/* ====== 顶部：教材信息 + 选择器 ====== */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-4 sm:p-5 animate-slide-down">
-        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-3 sm:p-4 animate-slide-down">
+        <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
             <span className="text-white text-xs font-bold">{wrongMode ? '📋' : '📖'}</span>
           </div>
@@ -409,7 +409,7 @@ export function PracticePage({ onCorrect, onWrong, onGoToWords, lang = 'zh', onG
         </div>
 
         {!wrongMode && (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
             <div className="flex-1 min-w-0"><LessonSelector lang={lang} /></div>
             <div className="flex items-center gap-2">
               {hasTextbookVocab && onGoToWords && (
@@ -447,7 +447,7 @@ export function PracticePage({ onCorrect, onWrong, onGoToWords, lang = 'zh', onG
       </div>
 
       {/* ====== 练习区域 ====== */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-5 sm:p-6 animate-scale-in relative overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-3.5 sm:p-5 animate-scale-in relative overflow-hidden">
         {creditsGate === 'pending' && !wrongMode && (
           <div className="absolute inset-0 z-20 bg-white/70 backdrop-blur-[1px] flex items-center justify-center">
             <div className="text-sm font-semibold text-slate-500 animate-pulse">⏳ {lang === 'en' ? 'Entering practice…' : '正在进入练习…'}</div>
@@ -464,12 +464,19 @@ export function PracticePage({ onCorrect, onWrong, onGoToWords, lang = 'zh', onG
           </div>
         )}
 
-        <div className="flex items-center gap-2 mb-5">
-          <span className="text-base">
+        {/* 主提示：拼句模式重点突出「点击上方词语组成句子」 */}
+        <div className={`flex items-center gap-2 mb-3 rounded-xl px-3 py-2.5 ${
+          mode === 'drag' && !wrongMode ? 'bg-blue-50/80 border border-blue-200/70' : 'bg-slate-50'
+        }`}>
+          <span className="text-lg shrink-0">
             {wrongMode ? '📋' : mode === 'drag' ? '🧩' : mode === 'type' ? '⌨️' : '🎧'}
           </span>
-          <span className="text-sm font-semibold text-slate-500 flex-1">
-            {wrongMode ? tt('practice_wrong_review') : mode === 'drag' ? tt('drag_words_hint') : mode === 'type' ? tt('type_placeholder') : tt('dict_label')}
+          <span className={`flex-1 leading-snug ${
+            mode === 'drag' && !wrongMode
+              ? 'text-sm sm:text-base font-bold text-blue-700'
+              : 'text-sm font-semibold text-slate-500'
+          }`}>
+            {wrongMode ? tt('practice_wrong_review') : mode === 'drag' ? tt('drag_placeholder') : mode === 'type' ? tt('type_placeholder') : tt('dict_label')}
           </span>
           {!wrongMode && (mode === 'type' || mode === 'dictation') && (
             <div className="flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5">

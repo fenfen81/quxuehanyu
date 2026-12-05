@@ -259,7 +259,7 @@ export function App() {
   // ── 加载中 ──
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#F8F6FF' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(160deg, #E8F1FF 0%, #F3F8FF 45%, #FAFCFF 100%)' }}>
         <div className="text-slate-400 text-sm animate-pulse">加载中…</div>
       </div>
     )
@@ -268,12 +268,12 @@ export function App() {
   // ── 登录墙：未登录只显示注册/登录页 ──
   if (!session) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: '#F8F6FF' }}>
+      <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(160deg, #E8F1FF 0%, #F3F8FF 45%, #FAFCFF 100%)' }}>
         <div className="flex-1 flex items-center justify-center px-4 py-10">
           <RegisterPage onGoHome={goHome} />
         </div>
         <footer className="bg-white py-5 text-center border-t" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
-          <div className="max-w-5xl mx-auto px-4 text-xs" style={{ color: '#A69BBF' }}>
+          <div className="max-w-5xl mx-auto px-4 text-xs" style={{ color: '#8598B4' }}>
             {tt('footer')}
           </div>
         </footer>
@@ -282,7 +282,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#F8F6FF' }}>
+    <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(160deg, #E8F1FF 0%, #F3F8FF 45%, #FAFCFF 100%)' }}>
 
       {/* ====== 顶部导航栏 ====== */}
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200/60 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">

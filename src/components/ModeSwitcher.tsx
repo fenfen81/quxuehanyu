@@ -22,14 +22,16 @@ export function ModeSwitcher({ lang = 'zh' }: ModeSwitcherProps) {
         <button
           key={m.value}
           onClick={() => setMode(m.value)}
-          className={`mode-tab flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all
+          title={m.label}
+          aria-label={m.label}
+          className={`mode-tab flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap
             ${mode === m.value
               ? 'bg-white text-blue-600 shadow-sm active'
               : 'text-slate-500 hover:text-slate-700'
             }`}
         >
           <span className="text-base">{m.icon}</span>
-          <span className="hidden sm:inline">{m.label}</span>
+          <span>{m.label}</span>
         </button>
       ))}
     </div>

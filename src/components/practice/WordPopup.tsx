@@ -23,9 +23,25 @@ export function WordPopup({ word, pinyin, meaning, open, onOpenChange, lang = 'z
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const writersRef = useRef<any[]>([])
+  // 播放代次：切换词 / 关闭弹窗 / 重置时递增，用于中断旧的逐字播放链
+  const playTokenRef = useRef(0)
+  // 串行播放的定时器，切换/关闭时清除
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 每个字对应的动画时长（毫秒），create 后按笔画数估算填入
+  const durationsRef = useRef<number[]>([])
   const [statusMsg, setStatusMsg] = useState('')
 
+  const stopPlayback = useCallback(() => {
+    playTokenRef.current++
+    if (playTimerRef.current !== null) {
+      clearTimeout(playTimerRef.current)
+      playTimerRef.current = null
+    }
+  }, [])
+
   useEffect(() => {
+    // 词变化或弹窗关闭：中断任何正在进行的逐字播放链
+    stopPlayback()
     if (!open || !word) return
 
     setStatusMsg(`⏳ ${tt('popup_loading')}`)
@@ -71,6 +87,7 @@ export function WordPopup({ word, pinyin, meaning, open, onOpenChange, lang = 'z
 
       containerRef.current.innerHTML = ''
       let successCount = 0
+      durationsRef.current = []
 
       charArr.forEach((c, idx) => {
         const div = document.createElement('div')
@@ -100,6 +117,7 @@ export function WordPopup({ word, pinyin, meaning, open, onOpenChange, lang = 'z
         containerRef.current!.appendChild(div)
 
         try {
+          // 用 charDataLoader 自行加载字形数据，顺便记录笔画数用于串行播放定时
           const w = HW.create(sbId, c, {
             width: hwSize,
             height: hwSize,
@@ -107,7 +125,23 @@ export function WordPopup({ word, pinyin, meaning, open, onOpenChange, lang = 'z
             strokeColor: '#2255bb',
             outlineColor: '#ddd',
             showOutline: true,
-            dataPath: '/hanzi-data',
+            // 加快笔顺节奏：默认 delayBetweenStrokes=1000ms 太慢，学生看两个同时写更吃力
+            strokeAnimationSpeed: 1.5,
+            delayBetweenStrokes: 220,
+            charDataLoader: (char: string, onComplete: (d: unknown) => void) => {
+              fetch(`/hanzi-data/${encodeURIComponent(char)}.json`)
+                .then(r => r.json())
+                .then((data: { strokes?: string[] }) => {
+                  // 笔画数 → 动画时长：每笔约 400/1.5≈267ms + 220ms 间隔 ≈ 487ms，加 500ms 余量
+                  const strokes = data.strokes?.length ?? 10
+                  durationsRef.current[idx] = strokes * 490 + 600
+                  onComplete(data)
+                })
+                .catch(() => {
+                  durationsRef.current[idx] = 5000
+                  onComplete({ strokes: [], medians: [] })
+                })
+            },
           })
           if (w) {
             writersRef.current.push(w)
@@ -141,23 +175,47 @@ export function WordPopup({ word, pinyin, meaning, open, onOpenChange, lang = 'z
     })
 
     return () => {
+      stopPlayback()
       writersRef.current.forEach((w) => { try { w.destroy() } catch {} })
       writersRef.current = []
       setStatusMsg('')
     }
-  }, [open, word, lang])
+  }, [open, word, lang, stopPlayback])
 
+  // 逐字串行播放：前一个字写完再写后一个字，避免两个字同时书写学生看不过来。
+  // 关键：HanziWriter 3.7 的 animateCharacter() 返回的 Promise / onComplete 在本项目
+  // 环境下不会 resolve/回调（已实测），故不能依赖它们串联，否则动画卡住变白板。
+  // 改用按笔画数估算的定时器推进：写完第 i 个字、等待其时长后再启动第 i+1 个字。
   const playAll = useCallback(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    writersRef.current.forEach((w: any) => { try { w.animateCharacter() } catch {} })
-  }, [])
+    stopPlayback()  // 先中断上一次播放（并递增 token）
+    const token = playTokenRef.current
+    const writers = [...writersRef.current]
+    let i = 0
+    const playNext = () => {
+      if (playTokenRef.current !== token) return  // 已被关闭/切词/重置中断
+      if (i >= writers.length) return
+      const w = writers[i]
+      const duration = durationsRef.current[i] ?? 4500
+      i++
+      try {
+        // animateCharacter 本身即从空白逐笔书写，无需预先隐藏
+        w.animateCharacter()
+      } catch {
+        // 单字播放失败则跳过
+      }
+      // 等待该字动画时长后播放下一个（不用 Promise/onComplete）
+      playTimerRef.current = setTimeout(playNext, duration)
+    }
+    playNext()
+  }, [stopPlayback])
 
   const resetAll = useCallback(() => {
+    stopPlayback()  // 中断当前播放链并清除定时器
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     writersRef.current.forEach((w: any) => {
       try { w.hideCharacter(); w.showOutline() } catch {}
     })
-  }, [])
+  }, [stopPlayback])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
