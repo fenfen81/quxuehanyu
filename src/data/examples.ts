@@ -5156,12 +5156,13 @@ export function genExample(w: HskWord): { cn: string; en: string } {
   const h = w.hanzi, e = w.english
   const idNum = parseInt(w.id.replace(/\D/g, '')) || 0
 
-  // 确定词性类别
+  // 确定词性类别（词性已统一为英文缩写，同时兼容旧数据与中文标注）
   let posKey = 'other'
-  if (w.pos === 'v' || w.posCn.includes('动')) posKey = 'v'
-  else if (w.pos === 'n' || w.posCn.includes('名')) posKey = 'n'
-  else if (w.pos === 'adj' || w.posCn.includes('形')) posKey = 'adj'
-  else if (w.pos === 'adv' || w.posCn.includes('副')) posKey = 'adv'
+  const posTokens = w.pos.split('/').map(x => x.trim().replace(/\.$/, ''))
+  if (posTokens.includes('v') || w.posCn.includes('动')) posKey = 'v'
+  else if (posTokens.includes('n') || w.posCn.includes('名')) posKey = 'n'
+  else if (posTokens.includes('adj') || w.posCn.includes('形')) posKey = 'adj'
+  else if (posTokens.includes('adv') || w.posCn.includes('副')) posKey = 'adv'
 
   // 确定级别
   let levelKey: string
