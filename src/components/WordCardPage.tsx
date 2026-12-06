@@ -39,6 +39,11 @@ for (const tb of textbookVocabList) {
     }
   }
 }
+// 教材测验的干扰项池：与 HSK 模式使用整个等级词库的做法保持一致。
+// 不能只从当前练习队列取词，否则错词专练只有 3 个词时就只能显示 3 个选项。
+const allTextbookWords: HskWord[] = textbookVocabList
+  .flatMap(tb => tb.lessons.flatMap(lesson => lesson.words))
+  .map(textbookWordToHskWord)
 
 // 朗读（TTS）已抽离到 src/lib/speech.ts 与 src/components/SpeakButton.tsx，供查词弹窗等复用
 
@@ -243,7 +248,16 @@ export default function WordCardPage({ onXP, onWrongWord, wrongWords = [], onRem
     const t = setTimeout(() => { unlockAudio(); speakWord(ex.cn, w.id + '-ex') }, 400)
     return () => clearTimeout(t)
   }, [flipped, autoExampleAudio, idx, sessionQueue, mode])
-  useEffect(() => { if (!sessionQueue[idx] || mode !== 'quiz' || view !== 'learning') return; const pool = (vocabMode === 'textbook' ? sessionQueue : levelWords).filter(w => w.id !== sessionQueue[idx].id); const distractors = pickDistractors(sessionQueue[idx], pool, 3); setOptions(shuffle([sessionQueue[idx], ...distractors])); setChosen(null) }, [idx, mode, view, sessionQueue, levelWords, vocabMode])
+  useEffect(() => {
+    if (!sessionQueue[idx] || mode !== 'quiz' || view !== 'learning') return
+    // HSK：从当前等级词库抽干扰项；教材：从全部教材生词抽干扰项。
+    // 题库与练习队列分离，确保错词专练即使只有 1～3 个词也始终显示 4 个选项。
+    const pool = (vocabMode === 'textbook' ? allTextbookWords : levelWords)
+      .filter(w => w.id !== sessionQueue[idx].id)
+    const distractors = pickDistractors(sessionQueue[idx], pool, 3)
+    setOptions(shuffle([sessionQueue[idx], ...distractors]))
+    setChosen(null)
+  }, [idx, mode, view, sessionQueue, levelWords, vocabMode])
   useEffect(() => {
     if (!searchQ.trim()) { setSearchResults([]); setTbSearchResults([]); return }
     const q = searchQ.trim().toLowerCase()
